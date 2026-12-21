@@ -1,1 +1,60 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games Hub</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#285849,#102a23 70%);color:#fff;font:18px system-ui,sans-serif;min-height:100vh}main{max-width:1000px;margin:auto;padding:48px 20px;text-align:center}h1{font-size:clamp(32px,6vw,64px);color:#f8d68c;margin:12px 0}p{color:#d4e5db}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:36px 0}article{background:#23483c;border:1px solid #567769;border-radius:20px;padding:28px 18px}article span{font-size:48px}h2{font-size:24px}small{color:#f8d68c}footer{color:#c0d3c7} .tag{letter-spacing:3px;color:#f8d68c;font-size:14px}</style></head><body><main><div class="tag">CHRISTMAS 2026</div><h1>🎄 Family Games Hub 🎄</h1><p>Welcome to our family games night!</p><section><article><span>🧠</span><h2>Speed Quiz</h2><p>Team questions and fastest finger rounds.</p><small>Coming soon</small></article><article><span>⚽</span><h2>Football Vidiprinter</h2><p>Simulated football scores and goalscorers.</p><small>Coming soon</small></article><article><span>🏆</span><h2>Leaderboard</h2><p>Keep track of the family champions.</p><small>Coming soon</small></article></section><footer>Family Games • Homepage setup complete</footer></main></body></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102e28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Family Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Family Games Hub</title>
+<style>
+:root{color-scheme:dark;--bg:#0c241f;--panel:#193a31;--border:#ffffff24;--text:#fff9eb;--muted:#c5d9d1;--gold:#f3cf80}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#2b5041 0,transparent 54%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:880px;margin:auto;padding:max(35px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header{text-align:center;margin:10px 0 32px}
+.season{color:var(--gold);letter-spacing:.16em;font-weight:750;font-size:12px}
+h1{font-size:clamp(34px,7vw,54px);line-height:1.05;letter-spacing:-.04em;margin:12px 0}
+header p{color:var(--muted);margin:10px 0 0;font-size:16px}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.game{display:flex;min-height:152px;align-items:center;gap:16px;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:22px 18px;box-shadow:0 5px 22px #0002;transition:background .15s,transform .15s;touch-action:manipulation}
+.game:active{transform:scale(.98)}
+.game:hover{background:#25493d}
+.game:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.game.feature{background:#572a30;border-color:#f2b4a333}
+.game.feature:hover{background:#683339}
+.symbol{width:58px;min-width:58px;height:64px;display:grid;place-items:center;background:#00000022;border-radius:16px;font-size:34px}
+.copy{flex:1;min-width:0}
+h2{font-size:20px;line-height:1.18;letter-spacing:-.02em;margin:0 0 7px}
+.desc{color:var(--muted);font-size:14px;line-height:1.4;margin:0}.feature .desc{color:#f0d5d2}
+.arrow{color:var(--gold);font-size:24px}
+details{margin:25px 0 0;border-top:1px solid var(--border);padding-top:17px}
+summary{color:var(--muted);font-size:14px;cursor:pointer;padding:8px 0}
+.older{display:block;color:var(--gold);padding:10px 0;text-underline-offset:4px}
+@media(max-width:620px){main{padding-top:max(30px,env(safe-area-inset-top))}.games{grid-template-columns:1fr;gap:11px}.game{min-height:112px;padding:16px}.symbol{width:52px;min-width:52px;height:54px;font-size:29px}header{margin:5px 0 25px}h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.game{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="season">CHRISTMAS 2026</div>
+<h1>Family Games Hub</h1>
+<p>Choose a game to get started.</p>
+</header>
+<nav class="games" aria-label="Family games">
+<a class="game feature" href="./christmas-quiz-2026.html"><div class="symbol" aria-hidden="true">🎄</div><div class="copy"><h2>Christmas Quiz</h2><p class="desc">The main Christmas Day quiz.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="./christmas-mystery-boxes.html"><div class="symbol" aria-hidden="true">🎁</div><div class="copy"><h2>Mystery Boxes</h2><p class="desc">11 players, 11 boxes and festive surprises.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="./vidiprinter.html"><div class="symbol" aria-hidden="true">⚽</div><div class="copy"><h2>Football Vidiprinter</h2><p class="desc">Football scores and match action.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+</nav>
+<details>
+<summary>Other saved versions</summary>
+<a class="older" href="./christmas-quiz-v3.html">Christmas Quiz – version 3</a>
+<a class="older" href="./vidiprinter%20(1).html">Football Vidiprinter – alternate version</a>
+</details>
+</main>
+</body>
+</html>
