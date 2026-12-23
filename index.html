@@ -63,8 +63,10 @@ button.game{font:inherit;text-align:left;cursor:pointer;width:100%}.game-title{d
 <a class="game feature" href="?screen=remote&amp;game=manor"><div class="symbol" aria-hidden="true">🔎</div><div class="copy"><h2>Murder at Mistletoe Manor</h2><p class="desc">Three teams, eight rounds, one Christmas mystery.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=football"><div class="symbol" aria-hidden="true">⚽</div><div class="copy"><h2>Football Vidiprinter</h2><p class="desc">Football scores and match action.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=cards"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="?screen=remote&amp;game=closest"><div class="symbol" aria-hidden="true">🎯</div><div class="copy"><h2>Closest Wins</h2><p class="desc">Private guesses, ten questions and a race for the closest answer.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
+<p style="text-align:center"><a class="home-link" href="./closest-wins.html?view=ipad">🎯 Closest Wins — shared iPad answer pad</a></p>
 <details>
 <summary>Other saved versions</summary>
 <a class="older" href="./christmas-quiz-v3.html">Christmas Quiz – version 3</a>
@@ -84,6 +86,7 @@ const games={
  manor:{id:"3",name:"Murder at Mistletoe Manor",icon:"🔎",file:"murder-at-mistletoe-manor.html",root:"mistletoeManorV1",owner:"owner",desc:"Christmas escape room"},
  football:{id:"4",name:"Football Vidiprinter",icon:"⚽",file:"vidiprinter.html",root:"rooms",owner:"owner",desc:"Simulated match action"},
  cards:{id:"5",name:"Last Card Standing",icon:"🃏",file:"last-card-standing.html",root:"rooms",owner:"owner",desc:"Last player left wins"},
+ closest:{id:"7",name:"Closest Wins",icon:"🎯",file:"closest-wins.html",root:"rooms",owner:"owner",desc:"Private guesses · 2–30 players"},
  champ:{id:"6",name:"Championship leaderboard",icon:"🏆",root:"rooms",owner:"owner",desc:"Overall standings and final prizes"}
 };
 const validGame=k=>Object.prototype.hasOwnProperty.call(games,k);
@@ -188,6 +191,7 @@ function hostGame(k){
  el("hostBack").onclick=hostMenu;el("champShortcut").onclick=()=>hostGame("champ");connectionStatus();
  el("copyPin").onclick=async()=>{try{await navigator.clipboard.writeText(hostPin);status("PIN copied.")}catch{status("TV PIN: "+hostPin)}};
  const frame=el("hostFrame");let retryAfter=0;
+ if(k==="closest"){const a=document.createElement("a");a.className="hub-button";a.href="./closest-wins.html?view=ipad";a.target="_blank";a.rel="noopener";a.textContent="iPad answer pad";el("copyPin").parentElement.insertBefore(a,el("notice"));}
  if(k==="mystery"){
   const b=document.createElement("button");b.className="hub-button";b.textContent="Use championship points";el("copyPin").parentElement.insertBefore(b,el("notice"));
   b.onclick=async()=>{
@@ -213,11 +217,11 @@ function hostGame(k){
   if(run!==generation||pinPending||Date.now()<retryAfter||!roomOK(k,r)||r===hostRoom&&hostPin)return;
   pinPending=true;el("hostPin").textContent="…";el("copyPin").disabled=true;
   status("Getting your five-digit PIN…");
-  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status("On the TV, choose "+g.name+" and enter this PIN.")}
+  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status(k==="closest"?"Enter this PIN on the TV and the shared iPad.":"On the TV, choose "+g.name+" and enter this PIN.")}
   catch(e){if(run===generation){retryAfter=Date.now()+4000;el("hostPin").textContent="— — — — —";status("PIN unavailable: "+(e.message||"Connection failed."),true)}}
   finally{if(run===generation)pinPending=false}
  }
- if(k==="cards"||k==="football"){
+ if(k==="cards"||k==="football"||k==="closest"){
   status("Preparing host connection…");
   (async()=>{try{await connect();const r=await ownChannel(k);if(run!==generation)return;
    if(k==="football"){await refs.set(channel(r),{kind:"football",football:{status:"Choose your fixtures on the iPhone",alert:"Waiting for kick-off",clock:"00:00"},updatedAt:Date.now()});if(run!==generation)return;frame.src="./"+g.file;startFootball(frame,r,run)}
@@ -288,7 +292,7 @@ function renderFootball(s){
 // Championship scoring is separate from each game's own internal score.
 const SCORE=[10,7,5,3], pointsFor=place=>SCORE[place-1]??1;
 const champRef=r=>refs.ref(db,"rooms/"+r+"/championship");
-const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
+const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",closest:"Closest Wins",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
 const cleanName=n=>String(n??"").trim().slice(0,40);
 const readJSON=(k,fallback=null)=>{try{return JSON.parse(get(k))??fallback}catch{return fallback}};
 const toList=a=>Array.isArray(a)?a.filter(x=>x!=null):a&&typeof a==="object"?Object.values(a):[];
