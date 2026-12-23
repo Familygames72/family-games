@@ -65,10 +65,12 @@ button.game{font:inherit;text-align:left;cursor:pointer;width:100%}.game-title{d
 <a class="game" href="?screen=remote&amp;game=cards"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=closest"><div class="symbol" aria-hidden="true">🎯</div><div class="copy"><h2>Closest Wins</h2><p class="desc">Private guesses, choose 1–20 questions and race for the closest answer.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=price"><div class="symbol" aria-hidden="true">🛍️</div><div class="copy"><h2>Guess the Price</h2><p class="desc">UK shopping, private price guesses and 3–20 rounds.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="?screen=remote&amp;game=bingo"><div class="symbol" aria-hidden="true">🎵</div><div class="copy"><h2>Music Bingo</h2><p class="desc">50 favourites, three teams, a line and a full house.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
 <p style="text-align:center"><a class="home-link" href="./closest-wins.html?view=ipad">🎯 Closest Wins — shared iPad answer pad</a></p>
 <p style="text-align:center"><a class="home-link" href="./guess-the-price.html?view=ipad">🛍️ Guess the Price — shared iPad answer pad</a></p>
+<p style="text-align:center"><a class="home-link" href="./music-bingo.html?view=ipad">🎵 Music Bingo — team iPad cards</a></p>
 <details>
 <summary>Other saved versions</summary>
 <a class="older" href="./christmas-quiz-v3.html">Christmas Quiz – version 3</a>
@@ -91,6 +93,7 @@ const games={
  closest:{id:"7",name:"Closest Wins",icon:"🎯",file:"closest-wins.html",root:"rooms",owner:"owner",desc:"Private guesses · 2–30 players"},
  wheel:{id:"8",name:"Wheel of Challenges",icon:"🎡",file:"wheel-of-challenges.html",root:"rooms",owner:"owner",desc:"Seven mini-game categories · 2–30 players"},
  price:{id:"9",name:"Guess the Price",icon:"🛍️",file:"guess-the-price.html",root:"rooms",owner:"owner",desc:"UK shopping · 3–20 rounds · 2–30 players"},
+ bingo:{id:"10",name:"Music Bingo",icon:"🎵",file:"music-bingo.html",root:"rooms",owner:"owner",desc:"50 songs · 3 team cards"},
  champ:{id:"6",name:"Championship leaderboard",icon:"🏆",root:"rooms",owner:"owner",desc:"Overall standings and final prizes"}
 };
 const validGame=k=>Object.prototype.hasOwnProperty.call(games,k);
@@ -195,7 +198,7 @@ function hostGame(k){
  el("hostBack").onclick=hostMenu;el("champShortcut").onclick=()=>hostGame("champ");connectionStatus();
  el("copyPin").onclick=async()=>{try{await navigator.clipboard.writeText(hostPin);status("PIN copied.")}catch{status("TV PIN: "+hostPin)}};
  const frame=el("hostFrame");let retryAfter=0;
- if(k==="closest"||k==="wheel"||k==="price"){const a=document.createElement("a");a.className="hub-button";a.href="./"+g.file+"?view=ipad";a.target="_blank";a.rel="noopener";a.textContent=k==="wheel"?"iPad challenge pad":"iPad answer pad";el("copyPin").parentElement.insertBefore(a,el("notice"));}
+ if(k==="closest"||k==="wheel"||k==="price"||k==="bingo"){const a=document.createElement("a");a.className="hub-button";a.href="./"+g.file+"?view=ipad";a.target="_blank";a.rel="noopener";a.textContent=k==="bingo"?"Team iPad cards":k==="wheel"?"iPad challenge pad":"iPad answer pad";el("copyPin").parentElement.insertBefore(a,el("notice"));}
  if(k==="mystery"){
   const b=document.createElement("button");b.className="hub-button";b.textContent="Use championship points";el("copyPin").parentElement.insertBefore(b,el("notice"));
   b.onclick=async()=>{
@@ -221,11 +224,11 @@ function hostGame(k){
   if(run!==generation||pinPending||Date.now()<retryAfter||!roomOK(k,r)||r===hostRoom&&hostPin)return;
   pinPending=true;el("hostPin").textContent="…";el("copyPin").disabled=true;
   status("Getting your five-digit PIN…");
-  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status(k==="closest"||k==="wheel"||k==="price"?"Enter this PIN on the TV and the shared iPad.":"On the TV, choose "+g.name+" and enter this PIN.")}
+  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status(k==="bingo"?"Enter this PIN on the TV and all three team iPads.":k==="closest"||k==="wheel"||k==="price"?"Enter this PIN on the TV and the shared iPad.":"On the TV, choose "+g.name+" and enter this PIN.")}
   catch(e){if(run===generation){retryAfter=Date.now()+4000;el("hostPin").textContent="— — — — —";status("PIN unavailable: "+(e.message||"Connection failed."),true)}}
   finally{if(run===generation)pinPending=false}
  }
- if(k==="cards"||k==="football"||k==="closest"||k==="wheel"||k==="price"){
+ if(k==="cards"||k==="football"||k==="closest"||k==="wheel"||k==="price"||k==="bingo"){
   status("Preparing host connection…");
   (async()=>{try{await connect();const r=await ownChannel(k);if(run!==generation)return;
    if(k==="football"){await refs.set(channel(r),{kind:"football",football:{status:"Choose your fixtures on the iPhone",alert:"Waiting for kick-off",clock:"00:00"},updatedAt:Date.now()});if(run!==generation)return;frame.src="./"+g.file;startFootball(frame,r,run)}
@@ -296,7 +299,7 @@ function renderFootball(s){
 // Championship scoring is separate from each game's own internal score.
 const SCORE=[10,7,5,3], pointsFor=place=>SCORE[place-1]??1;
 const champRef=r=>refs.ref(db,"rooms/"+r+"/championship");
-const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",closest:"Closest Wins",wheel:"Wheel of Challenges",price:"Guess the Price",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
+const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",closest:"Closest Wins",wheel:"Wheel of Challenges",price:"Guess the Price",bingo:"Music Bingo",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
 const cleanName=n=>String(n??"").trim().slice(0,40);
 const readJSON=(k,fallback=null)=>{try{return JSON.parse(get(k))??fallback}catch{return fallback}};
 const toList=a=>Array.isArray(a)?a.filter(x=>x!=null):a&&typeof a==="object"?Object.values(a):[];
@@ -339,7 +342,7 @@ function buildPoints(s,d){
 }
 function draftFor(s,k){
  const ids=s.players.map(p=>p.id), teamCount=Math.min(3,ids.length);
- return {game:k,label:GAME_LABELS[k]||"Other game",mode:k==="quiz"||k==="manor"?"teams":k==="mystery"?"boxes":k==="adjust"?"adjust":"individual",teamCount,teamNames:Array.from({length:4},(_,i)=>"Team "+(i+1)),assign:Object.fromEntries(ids.map((id,i)=>[id,String(i%teamCount)])),ranks:Array(4).fill(""),played:Object.fromEntries(ids.map(id=>[id,true])),top:Array(4).fill(""),boxes:Object.fromEntries(ids.map(id=>[id,""])),adjustPlayer:"",delta:1}
+ return {game:k,label:GAME_LABELS[k]||"Other game",mode:k==="quiz"||k==="manor"||k==="bingo"?"teams":k==="mystery"?"boxes":k==="adjust"?"adjust":"individual",teamCount,teamNames:Array.from({length:4},(_,i)=>"Team "+(i+1)),assign:Object.fromEntries(ids.map((id,i)=>[id,String(i%teamCount)])),ranks:Array(4).fill(""),played:Object.fromEntries(ids.map(id=>[id,true])),top:Array(4).fill(""),boxes:Object.fromEntries(ids.map(id=>[id,""])),adjustPlayer:"",delta:1}
 }
 function shuffleTeams(d,s){
  const ids=s.players.map(p=>p.id).filter(id=>d.assign[id]!=="");for(let i=ids.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}
@@ -423,7 +426,7 @@ function championshipHost(){
   }else if(d.mode==="adjust"){
    controls='<label>Player<select id="adjustPlayer">'+options([["","Choose player"],...players.map(p=>[p.id,p.name])],d.adjustPlayer)+'</select></label><label>Points to add or remove<input id="delta" type="number" min="-100" max="100" step="1" value="'+esc(d.delta??1)+'"></label><p>Use +1 for the winner of a tie-break, or a negative number to remove points.</p>';
   }
-  const importable=d.game==="quiz"&&d.mode==="teams"||d.game==="manor"&&d.mode==="teams"||d.game==="mystery"&&d.mode==="boxes";
+  const importable=d.game==="quiz"&&d.mode==="teams"||d.game==="manor"&&d.mode==="teams"||d.game==="bingo"&&d.mode==="teams"||d.game==="mystery"&&d.mode==="boxes";
   el("champBody").innerHTML='<section class="champ-card"><h2>'+(editId?"Edit saved result":"Record a game")+'</h2><label>Game<select id="recordGame">'+options(Object.entries(GAME_LABELS).filter(([k])=>(!["wheel","price"].includes(k)||d.game===k)),d.game)+'</select></label><label>Result name<input id="resultName" maxlength="70" value="'+esc(d.label)+'" placeholder="Game or round name"></label><label>Scoring method<select id="recordMode">'+options([["teams","Team places"],["individual","Individual places"],["boxes","Mystery Boxes: good / booby"],["adjust","Manual points / tie-break"]],d.mode)+'</select></label><div class="score-guide">1st 10 · 2nd 7 · 3rd 5 · 4th 3 · other participants 1</div>'+controls+(importable?'<div class="champ-actions">'+button("importGame","Use latest game results")+'</div>':"")+'<div id="scorePreview" class="score-preview"></div><div class="champ-actions">'+button("saveResult",editId?"Update result":"Add points to leaderboard","gold")+(editId?button("cancelEdit","Cancel edit"):"")+'</div></section>';
   const preview=()=>{remember();try{const p=buildPoints(s,d);el("scorePreview").innerHTML='<strong>Points to be recorded</strong><div class="preview-pills">'+players.map(x=>'<span>'+esc(x.name)+' <b>'+(p[x.id]>0?"+":"")+p[x.id]+'</b></span>').join("")+'</div>'}catch(e){el("scorePreview").textContent=e.message}};
   el("recordGame").onchange=()=>{const k=el("recordGame").value;draft=draftFor(s,k);drawRecord()};
@@ -468,6 +471,11 @@ async function importResult(d,s){
   const v=(await refs.get(roomRef("manor",cached.room))).val(),names=toList(v?.names);if(v?.practice||names.length!==d.teamCount)throw Error("Set the same number of teams as the live mystery.");
   const ranks=names.map(n=>cached.rows.find(row=>row.name===n)?.place);if(ranks.some(x=>!x))throw Error("Could not match the mystery teams. Enter the places manually.");
   d.teamNames=names;d.ranks=ranks.map(String);d.sourceId="manor:"+cached.room;
+ }else if(d.game==="bingo"){
+  const r=get("familyGamesChannel.v1.bingo");if(!roomOK("bingo",r))throw Error("Play and finish Music Bingo first.");
+  const v=(await refs.get(roomRef("bingo",r))).val(),g=v?.bingo;if(v?.owner!==uid||g?.schema!==1||g.phase!=="finished")throw Error("The latest Music Bingo game is not finished.");
+  const names=toList(g.names),ranks=toList(g.ranks);if(d.teamCount!==3||names.length!==3||ranks.length!==3)throw Error("Set the number of teams to three.");
+  d.teamNames=names;d.ranks=names.map((_,i)=>String(ranks.find(x=>x.team===i)?.rank||""));d.sourceId="bingo:"+r+":"+g.id;
  }else if(d.game==="mystery"){
   const cached=readJSON("christmasMysteryBoxesV2.host");if(!roomOK("mystery",cached?.room))throw Error("Finish a live Mystery Boxes round first.");
   const v=(await refs.get(roomRef("mystery",cached.room))).val(),claims=Object.values(v?.claims||{});if(v?.ownerUid!==uid||v?.phase!=="finished"||claims.length!==11)throw Error("The latest live Mystery Boxes round is not finished.");
