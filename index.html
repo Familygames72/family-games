@@ -65,12 +65,12 @@ button.game{font:inherit;text-align:left;cursor:pointer;width:100%}.game-title{d
 <a class="game" href="?screen=remote&amp;game=cards"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=closest"><div class="symbol" aria-hidden="true">🎯</div><div class="copy"><h2>Closest Wins</h2><p class="desc">Private guesses, choose 1–20 questions and race for the closest answer.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=price"><div class="symbol" aria-hidden="true">🛍️</div><div class="copy"><h2>Guess the Price</h2><p class="desc">UK shopping, private price guesses and 3–20 rounds.</p></div><span class="arrow" aria-hidden="true">›</span></a>
-<a class="game" href="?screen=remote&amp;game=bingo"><div class="symbol" aria-hidden="true">🎵</div><div class="copy"><h2>Music Bingo</h2><p class="desc">50 favourites, three teams, a line and a full house.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<!-- Music Bingo paused for Christmas: <a class="game" href="?screen=remote&amp;game=bingo"><div class="symbol" aria-hidden="true">🎵</div><div class="copy"><h2>Music Bingo</h2><p class="desc">50 favourites, three teams, a line and a full house.</p></div><span class="arrow" aria-hidden="true">›</span></a> -->
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
 <p style="text-align:center"><a class="home-link" href="./closest-wins.html?view=ipad">🎯 Closest Wins — shared iPad answer pad</a></p>
 <p style="text-align:center"><a class="home-link" href="./guess-the-price.html?view=ipad">🛍️ Guess the Price — shared iPad answer pad</a></p>
-<p style="text-align:center"><a class="home-link" href="./music-bingo.html?view=ipad">🎵 Music Bingo — team iPad cards</a></p>
+<!-- Music Bingo paused for Christmas: <p style="text-align:center"><a class="home-link" href="./music-bingo.html?view=ipad">🎵 Music Bingo — team iPad cards</a></p> -->
 <details>
 <summary>Other saved versions</summary>
 <a class="older" href="./christmas-quiz-v3.html">Christmas Quiz – version 3</a>
@@ -96,7 +96,9 @@ const games={
  bingo:{id:"10",name:"Music Bingo",icon:"🎵",file:"music-bingo.html",root:"rooms",owner:"owner",desc:"50 songs · 3 team cards"},
  champ:{id:"6",name:"Championship leaderboard",icon:"🏆",root:"rooms",owner:"owner",desc:"Overall standings and final prizes"}
 };
-const validGame=k=>Object.prototype.hasOwnProperty.call(games,k);
+// Temporarily paused games (remove bingo here and uncomment its two home links to restore).
+const PAUSED_GAMES=new Set(["bingo"]);
+const validGame=k=>Object.prototype.hasOwnProperty.call(games,k)&&!PAUSED_GAMES.has(k);
 const pinOK=p=>/^[0-9]{5}$/.test(p||"");
 const roomOK=(k,s)=>["mystery","manor"].includes(k)?/^[A-Z2-9]{8}$/.test(s||""):/^[a-f0-9]{24}$/.test(s||"");
 const pinKey=(k,p)=>("facedec0de"+games[k].id).padEnd(19,"0")+p;
@@ -162,7 +164,7 @@ async function ownChannel(k){
  }
  throw Error("Unable to create a game connection. Try again.");
 }
-function cardsHTML(){return Object.entries(games).filter(([k])=>k!=="wheel").sort((a,b)=>a[0]==="champ"?-1:b[0]==="champ"?1:0).map(([k,g])=>'<button class="game '+(k==="champ"?"championship-tile":k==="quiz"||k==="manor"?"feature":"")+'" data-game="'+k+'"><span class="symbol">'+g.icon+'</span><span class="copy"><strong class="game-title">'+esc(g.name)+'</strong><span class="desc">'+esc(g.desc)+'</span></span><span class="arrow">›</span></button>').join("")}
+function cardsHTML(){return Object.entries(games).filter(([k])=>k!=="wheel"&&!PAUSED_GAMES.has(k)).sort((a,b)=>a[0]==="champ"?-1:b[0]==="champ"?1:0).map(([k,g])=>'<button class="game '+(k==="champ"?"championship-tile":k==="quiz"||k==="manor"?"feature":"")+'" data-game="'+k+'"><span class="symbol">'+g.icon+'</span><span class="copy"><strong class="game-title">'+esc(g.name)+'</strong><span class="desc">'+esc(g.desc)+'</span></span><span class="arrow">›</span></button>').join("")}
 function bindCards(fn){app.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>fn(b.dataset.game))}
 function stopWork(){generation++;clearInterval(monitor);clearInterval(footballTimer);monitor=footballTimer=null;unsub?.();unsub=null;active="";hostRoom="";hostPin="";pinPending=false;lastSignature=""}
 function confirmLeaving(){return active!=="football"||!el("hostFrame")||confirm("Leave the football controls? The simulation will stop; live progress is not saved.")}
@@ -411,7 +413,7 @@ function championshipHost(){
   host().querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{const id=b.dataset.delete;if(confirm("Delete this result and remove its points from the leaderboard?"))mutate(v=>{const events={...v.events};delete events[id];return {...v,events,final:false}})});
  }
  function drawRecord(){
-  if(!draft||!GAME_LABELS[draft.game])draft=draftFor(s,"quiz");
+  if(!draft||!GAME_LABELS[draft.game]||(!editId&&PAUSED_GAMES.has(draft.game)))draft=draftFor(s,"quiz");
   const d=draft,players=s.players,ids=players.map(p=>p.id);
   d.assign=d.assign||{};d.played=d.played||{};d.boxes=d.boxes||{};d.top=d.top||[];d.ranks=d.ranks||[];d.teamNames=d.teamNames||[];
   if(d.mode==="teams"){d.teamCount=Math.min(4,Math.max(2,Math.min(players.length,Number(d.teamCount)||3)));for(const [i,id] of ids.entries()){if(d.assign[id]===undefined||d.assign[id]!==""&&Number(d.assign[id])>=d.teamCount)d.assign[id]=String(i%d.teamCount)}}
@@ -427,7 +429,7 @@ function championshipHost(){
    controls='<label>Player<select id="adjustPlayer">'+options([["","Choose player"],...players.map(p=>[p.id,p.name])],d.adjustPlayer)+'</select></label><label>Points to add or remove<input id="delta" type="number" min="-100" max="100" step="1" value="'+esc(d.delta??1)+'"></label><p>Use +1 for the winner of a tie-break, or a negative number to remove points.</p>';
   }
   const importable=d.game==="quiz"&&d.mode==="teams"||d.game==="manor"&&d.mode==="teams"||d.game==="bingo"&&d.mode==="teams"||d.game==="mystery"&&d.mode==="boxes";
-  el("champBody").innerHTML='<section class="champ-card"><h2>'+(editId?"Edit saved result":"Record a game")+'</h2><label>Game<select id="recordGame">'+options(Object.entries(GAME_LABELS).filter(([k])=>(!["wheel","price"].includes(k)||d.game===k)),d.game)+'</select></label><label>Result name<input id="resultName" maxlength="70" value="'+esc(d.label)+'" placeholder="Game or round name"></label><label>Scoring method<select id="recordMode">'+options([["teams","Team places"],["individual","Individual places"],["boxes","Mystery Boxes: good / booby"],["adjust","Manual points / tie-break"]],d.mode)+'</select></label><div class="score-guide">1st 10 · 2nd 7 · 3rd 5 · 4th 3 · other participants 1</div>'+controls+(importable?'<div class="champ-actions">'+button("importGame","Use latest game results")+'</div>':"")+'<div id="scorePreview" class="score-preview"></div><div class="champ-actions">'+button("saveResult",editId?"Update result":"Add points to leaderboard","gold")+(editId?button("cancelEdit","Cancel edit"):"")+'</div></section>';
+  el("champBody").innerHTML='<section class="champ-card"><h2>'+(editId?"Edit saved result":"Record a game")+'</h2><label>Game<select id="recordGame">'+options(Object.entries(GAME_LABELS).filter(([k])=>(!["wheel","price"].includes(k)||d.game===k)&&(!PAUSED_GAMES.has(k)||(editId&&d.game===k))),d.game)+'</select></label><label>Result name<input id="resultName" maxlength="70" value="'+esc(d.label)+'" placeholder="Game or round name"></label><label>Scoring method<select id="recordMode">'+options([["teams","Team places"],["individual","Individual places"],["boxes","Mystery Boxes: good / booby"],["adjust","Manual points / tie-break"]],d.mode)+'</select></label><div class="score-guide">1st 10 · 2nd 7 · 3rd 5 · 4th 3 · other participants 1</div>'+controls+(importable?'<div class="champ-actions">'+button("importGame","Use latest game results")+'</div>':"")+'<div id="scorePreview" class="score-preview"></div><div class="champ-actions">'+button("saveResult",editId?"Update result":"Add points to leaderboard","gold")+(editId?button("cancelEdit","Cancel edit"):"")+'</div></section>';
   const preview=()=>{remember();try{const p=buildPoints(s,d);el("scorePreview").innerHTML='<strong>Points to be recorded</strong><div class="preview-pills">'+players.map(x=>'<span>'+esc(x.name)+' <b>'+(p[x.id]>0?"+":"")+p[x.id]+'</b></span>').join("")+'</div>'}catch(e){el("scorePreview").textContent=e.message}};
   el("recordGame").onchange=()=>{const k=el("recordGame").value;draft=draftFor(s,k);drawRecord()};
   el("recordMode").onchange=()=>{d.mode=el("recordMode").value;drawRecord()};
