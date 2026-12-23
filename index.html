@@ -64,12 +64,10 @@ button.game{font:inherit;text-align:left;cursor:pointer;width:100%}.game-title{d
 <a class="game" href="?screen=remote&amp;game=football"><div class="symbol" aria-hidden="true">⚽</div><div class="copy"><h2>Football Vidiprinter</h2><p class="desc">Football scores and match action.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=cards"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=closest"><div class="symbol" aria-hidden="true">🎯</div><div class="copy"><h2>Closest Wins</h2><p class="desc">Private guesses, ten questions and a race for the closest answer.</p></div><span class="arrow" aria-hidden="true">›</span></a>
-<a class="game" href="?screen=remote&amp;game=wheel"><div class="symbol" aria-hidden="true">🎡</div><div class="copy"><h2>Wheel of Challenges</h2><p class="desc">Spin the wheel and play individual mini-games.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=price"><div class="symbol" aria-hidden="true">🛍️</div><div class="copy"><h2>Guess the Price</h2><p class="desc">UK shopping, private price guesses and 3–20 rounds.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
 <p style="text-align:center"><a class="home-link" href="./closest-wins.html?view=ipad">🎯 Closest Wins — shared iPad answer pad</a></p>
-<p style="text-align:center"><a class="home-link" href="./wheel-of-challenges.html?view=ipad">🎡 Wheel of Challenges — shared iPad challenge pad</a></p>
 <p style="text-align:center"><a class="home-link" href="./guess-the-price.html?view=ipad">🛍️ Guess the Price — shared iPad answer pad</a></p>
 <details>
 <summary>Other saved versions</summary>
@@ -161,7 +159,7 @@ async function ownChannel(k){
  }
  throw Error("Unable to create a game connection. Try again.");
 }
-function cardsHTML(){return Object.entries(games).sort((a,b)=>a[0]==="champ"?-1:b[0]==="champ"?1:0).map(([k,g])=>'<button class="game '+(k==="champ"?"championship-tile":k==="quiz"||k==="manor"?"feature":"")+'" data-game="'+k+'"><span class="symbol">'+g.icon+'</span><span class="copy"><strong class="game-title">'+esc(g.name)+'</strong><span class="desc">'+esc(g.desc)+'</span></span><span class="arrow">›</span></button>').join("")}
+function cardsHTML(){return Object.entries(games).filter(([k])=>k!=="wheel").sort((a,b)=>a[0]==="champ"?-1:b[0]==="champ"?1:0).map(([k,g])=>'<button class="game '+(k==="champ"?"championship-tile":k==="quiz"||k==="manor"?"feature":"")+'" data-game="'+k+'"><span class="symbol">'+g.icon+'</span><span class="copy"><strong class="game-title">'+esc(g.name)+'</strong><span class="desc">'+esc(g.desc)+'</span></span><span class="arrow">›</span></button>').join("")}
 function bindCards(fn){app.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>fn(b.dataset.game))}
 function stopWork(){generation++;clearInterval(monitor);clearInterval(footballTimer);monitor=footballTimer=null;unsub?.();unsub=null;active="";hostRoom="";hostPin="";pinPending=false;lastSignature=""}
 function confirmLeaving(){return active!=="football"||!el("hostFrame")||confirm("Leave the football controls? The simulation will stop; live progress is not saved.")}
