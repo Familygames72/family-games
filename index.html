@@ -64,9 +64,13 @@ button.game{font:inherit;text-align:left;cursor:pointer;width:100%}.game-title{d
 <a class="game" href="?screen=remote&amp;game=football"><div class="symbol" aria-hidden="true">⚽</div><div class="copy"><h2>Football Vidiprinter</h2><p class="desc">Football scores and match action.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=cards"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="?screen=remote&amp;game=closest"><div class="symbol" aria-hidden="true">🎯</div><div class="copy"><h2>Closest Wins</h2><p class="desc">Private guesses, ten questions and a race for the closest answer.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="?screen=remote&amp;game=wheel"><div class="symbol" aria-hidden="true">🎡</div><div class="copy"><h2>Wheel of Challenges</h2><p class="desc">Spin the wheel and play individual mini-games.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="?screen=remote&amp;game=price"><div class="symbol" aria-hidden="true">🛍️</div><div class="copy"><h2>Guess the Price</h2><p class="desc">UK shopping, private price guesses and 3–20 rounds.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
 <p style="text-align:center"><a class="home-link" href="./closest-wins.html?view=ipad">🎯 Closest Wins — shared iPad answer pad</a></p>
+<p style="text-align:center"><a class="home-link" href="./wheel-of-challenges.html?view=ipad">🎡 Wheel of Challenges — shared iPad challenge pad</a></p>
+<p style="text-align:center"><a class="home-link" href="./guess-the-price.html?view=ipad">🛍️ Guess the Price — shared iPad answer pad</a></p>
 <details>
 <summary>Other saved versions</summary>
 <a class="older" href="./christmas-quiz-v3.html">Christmas Quiz – version 3</a>
@@ -87,6 +91,8 @@ const games={
  football:{id:"4",name:"Football Vidiprinter",icon:"⚽",file:"vidiprinter.html",root:"rooms",owner:"owner",desc:"Simulated match action"},
  cards:{id:"5",name:"Last Card Standing",icon:"🃏",file:"last-card-standing.html",root:"rooms",owner:"owner",desc:"Last player left wins"},
  closest:{id:"7",name:"Closest Wins",icon:"🎯",file:"closest-wins.html",root:"rooms",owner:"owner",desc:"Private guesses · 2–30 players"},
+ wheel:{id:"8",name:"Wheel of Challenges",icon:"🎡",file:"wheel-of-challenges.html",root:"rooms",owner:"owner",desc:"Seven mini-game categories · 2–30 players"},
+ price:{id:"9",name:"Guess the Price",icon:"🛍️",file:"guess-the-price.html",root:"rooms",owner:"owner",desc:"UK shopping · 3–20 rounds · 2–30 players"},
  champ:{id:"6",name:"Championship leaderboard",icon:"🏆",root:"rooms",owner:"owner",desc:"Overall standings and final prizes"}
 };
 const validGame=k=>Object.prototype.hasOwnProperty.call(games,k);
@@ -191,7 +197,7 @@ function hostGame(k){
  el("hostBack").onclick=hostMenu;el("champShortcut").onclick=()=>hostGame("champ");connectionStatus();
  el("copyPin").onclick=async()=>{try{await navigator.clipboard.writeText(hostPin);status("PIN copied.")}catch{status("TV PIN: "+hostPin)}};
  const frame=el("hostFrame");let retryAfter=0;
- if(k==="closest"){const a=document.createElement("a");a.className="hub-button";a.href="./closest-wins.html?view=ipad";a.target="_blank";a.rel="noopener";a.textContent="iPad answer pad";el("copyPin").parentElement.insertBefore(a,el("notice"));}
+ if(k==="closest"||k==="wheel"||k==="price"){const a=document.createElement("a");a.className="hub-button";a.href="./"+g.file+"?view=ipad";a.target="_blank";a.rel="noopener";a.textContent=k==="wheel"?"iPad challenge pad":"iPad answer pad";el("copyPin").parentElement.insertBefore(a,el("notice"));}
  if(k==="mystery"){
   const b=document.createElement("button");b.className="hub-button";b.textContent="Use championship points";el("copyPin").parentElement.insertBefore(b,el("notice"));
   b.onclick=async()=>{
@@ -217,11 +223,11 @@ function hostGame(k){
   if(run!==generation||pinPending||Date.now()<retryAfter||!roomOK(k,r)||r===hostRoom&&hostPin)return;
   pinPending=true;el("hostPin").textContent="…";el("copyPin").disabled=true;
   status("Getting your five-digit PIN…");
-  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status(k==="closest"?"Enter this PIN on the TV and the shared iPad.":"On the TV, choose "+g.name+" and enter this PIN.")}
+  try{await connect();const p=await registerPin(k,r);if(run!==generation)return;hostRoom=r;hostPin=p;el("hostPin").textContent=p;el("copyPin").disabled=false;status(k==="closest"||k==="wheel"||k==="price"?"Enter this PIN on the TV and the shared iPad.":"On the TV, choose "+g.name+" and enter this PIN.")}
   catch(e){if(run===generation){retryAfter=Date.now()+4000;el("hostPin").textContent="— — — — —";status("PIN unavailable: "+(e.message||"Connection failed."),true)}}
   finally{if(run===generation)pinPending=false}
  }
- if(k==="cards"||k==="football"||k==="closest"){
+ if(k==="cards"||k==="football"||k==="closest"||k==="wheel"||k==="price"){
   status("Preparing host connection…");
   (async()=>{try{await connect();const r=await ownChannel(k);if(run!==generation)return;
    if(k==="football"){await refs.set(channel(r),{kind:"football",football:{status:"Choose your fixtures on the iPhone",alert:"Waiting for kick-off",clock:"00:00"},updatedAt:Date.now()});if(run!==generation)return;frame.src="./"+g.file;startFootball(frame,r,run)}
@@ -292,7 +298,7 @@ function renderFootball(s){
 // Championship scoring is separate from each game's own internal score.
 const SCORE=[10,7,5,3], pointsFor=place=>SCORE[place-1]??1;
 const champRef=r=>refs.ref(db,"rooms/"+r+"/championship");
-const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",closest:"Closest Wins",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
+const GAME_LABELS={quiz:"Christmas Quiz",manor:"Murder at Mistletoe Manor",mystery:"Mystery Boxes",cards:"Last Card Standing",closest:"Closest Wins",wheel:"Wheel of Challenges",price:"Guess the Price",football:"Football Vidiprinter",other:"Other game",adjust:"Points adjustment"};
 const cleanName=n=>String(n??"").trim().slice(0,40);
 const readJSON=(k,fallback=null)=>{try{return JSON.parse(get(k))??fallback}catch{return fallback}};
 const toList=a=>Array.isArray(a)?a.filter(x=>x!=null):a&&typeof a==="object"?Object.values(a):[];
@@ -420,7 +426,7 @@ function championshipHost(){
    controls='<label>Player<select id="adjustPlayer">'+options([["","Choose player"],...players.map(p=>[p.id,p.name])],d.adjustPlayer)+'</select></label><label>Points to add or remove<input id="delta" type="number" min="-100" max="100" step="1" value="'+esc(d.delta??1)+'"></label><p>Use +1 for the winner of a tie-break, or a negative number to remove points.</p>';
   }
   const importable=d.game==="quiz"&&d.mode==="teams"||d.game==="manor"&&d.mode==="teams"||d.game==="mystery"&&d.mode==="boxes";
-  el("champBody").innerHTML='<section class="champ-card"><h2>'+(editId?"Edit saved result":"Record a game")+'</h2><label>Game<select id="recordGame">'+options(Object.entries(GAME_LABELS),d.game)+'</select></label><label>Result name<input id="resultName" maxlength="70" value="'+esc(d.label)+'" placeholder="Game or round name"></label><label>Scoring method<select id="recordMode">'+options([["teams","Team places"],["individual","Individual places"],["boxes","Mystery Boxes: good / booby"],["adjust","Manual points / tie-break"]],d.mode)+'</select></label><div class="score-guide">1st 10 · 2nd 7 · 3rd 5 · 4th 3 · other participants 1</div>'+controls+(importable?'<div class="champ-actions">'+button("importGame","Use latest game results")+'</div>':"")+'<div id="scorePreview" class="score-preview"></div><div class="champ-actions">'+button("saveResult",editId?"Update result":"Add points to leaderboard","gold")+(editId?button("cancelEdit","Cancel edit"):"")+'</div></section>';
+  el("champBody").innerHTML='<section class="champ-card"><h2>'+(editId?"Edit saved result":"Record a game")+'</h2><label>Game<select id="recordGame">'+options(Object.entries(GAME_LABELS).filter(([k])=>(!["wheel","price"].includes(k)||d.game===k)),d.game)+'</select></label><label>Result name<input id="resultName" maxlength="70" value="'+esc(d.label)+'" placeholder="Game or round name"></label><label>Scoring method<select id="recordMode">'+options([["teams","Team places"],["individual","Individual places"],["boxes","Mystery Boxes: good / booby"],["adjust","Manual points / tie-break"]],d.mode)+'</select></label><div class="score-guide">1st 10 · 2nd 7 · 3rd 5 · 4th 3 · other participants 1</div>'+controls+(importable?'<div class="champ-actions">'+button("importGame","Use latest game results")+'</div>':"")+'<div id="scorePreview" class="score-preview"></div><div class="champ-actions">'+button("saveResult",editId?"Update result":"Add points to leaderboard","gold")+(editId?button("cancelEdit","Cancel edit"):"")+'</div></section>';
   const preview=()=>{remember();try{const p=buildPoints(s,d);el("scorePreview").innerHTML='<strong>Points to be recorded</strong><div class="preview-pills">'+players.map(x=>'<span>'+esc(x.name)+' <b>'+(p[x.id]>0?"+":"")+p[x.id]+'</b></span>').join("")+'</div>'}catch(e){el("scorePreview").textContent=e.message}};
   el("recordGame").onchange=()=>{const k=el("recordGame").value;draft=draftFor(s,k);drawRecord()};
   el("recordMode").onchange=()=>{d.mode=el("recordMode").value;drawRecord()};
@@ -440,7 +446,7 @@ function championshipHost(){
   if(el("importGame"))el("importGame").onclick=async()=>{try{report("Checking latest completed game…");await importResult(d,s);if(run!==generation)return;drawRecord();report("Results loaded. Check that the player and team names match before recording.")}catch(e){report(e.message||"Unable to import results.",true)}};
   if(el("cancelEdit"))el("cancelEdit").onclick=()=>{editId="";draft=null;tab="board";redraw()};
   el("saveResult").onclick=()=>{try{
-   const label=String(d.label||GAME_LABELS[d.game]).trim().slice(0,70);if(!label)throw Error("Enter a result name.");const p=buildPoints(s,d),id=editId||token(),createdAt=editId?s.events[editId]?.createdAt||Date.now():Date.now();
+   if(!editId&&["wheel","price"].includes(d.game))throw Error("Record "+GAME_LABELS[d.game]+" results directly from the finished game.");const label=String(d.label||GAME_LABELS[d.game]).trim().slice(0,70);if(!label)throw Error("Enter a result name.");const p=buildPoints(s,d),id=editId||token(),createdAt=editId?s.events[editId]?.createdAt||Date.now():Date.now();
    if(!editId&&d.sourceId&&Object.values(s.events).some(e=>e.draft?.sourceId===d.sourceId))throw Error("Those imported game results have already been recorded. Edit the existing result instead.");
    const event={game:d.game,mode:d.mode,label,points:p,createdAt,draft:JSON.parse(JSON.stringify(d))};
    mutate(v=>({...v,events:{...v.events,[id]:event},final:false}),()=>{put(draftKey(),"");editId="";draft=null;tab="board"})
