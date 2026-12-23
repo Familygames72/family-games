@@ -867,17 +867,21 @@ const PACK = {
     }
   ]
 };
-const R=PACK.rounds,Q=R.flatMap((r,ri)=>r.questions.map((q,qi)=>({...q,ri,qi})));
+const FORMATS={quick:{name:"Quick quiz · 30 questions",start:0,end:3},half1:{name:"Half 1 · 50 questions",start:0,end:5},half2:{name:"Half 2 · 50 different questions",start:5,end:10},full:{name:"Full quiz · 100 questions",start:0,end:10}};
+const formatOf=s=>Object.prototype.hasOwnProperty.call(FORMATS,s?.format)?s.format:"full";
+const roundsFor=s=>{const f=FORMATS[formatOf(s)];return PACK.rounds.map(r=>({...r,questions:r.questions.slice(f.start,f.end)}))};
+const questionsFor=s=>roundsFor(s).flatMap((r,ri)=>r.questions.map((q,qi)=>({...q,ri,qi})));
+const quizTitle=s=>s.continuation==="carry"?"Half 2 · combined quiz scores":FORMATS[formatOf(s)].name;
 const app=document.getElementById('app'),statusEl=document.getElementById('connection'),role=params.get('role')||'',team=Number(params.get('team')||0);
 document.body.classList.add(role||'menu');
 let digits='',lastQuestion='',audio,lastTick='',lastPhase='',claiming=false,menuRendered=false;const HOST_KEY='familyGamesChristmas2026HostRoom';function rememberedRoom(){try{return localStorage.getItem(HOST_KEY)||''}catch(e){return ''}}function rememberRoom(){try{localStorage.setItem(HOST_KEY,room)}catch(e){}}
-const fresh=()=>({pack:PACK.id,i:0,roundIndex:1,phase:'ready',end:0,left:15000,duration:15,points:10,bonus:5,teams:['Team 1','Team 2','Team 3','Team 4'],count:3,scores:[0,0,0,0],roundScores:[0,0,0,0],answers:{},board:false,auto:true,started:0,elapsed:0,results:{},fastest:-1,round:token()});
-function normalize(s){return {...(s?.round?{}:fresh()),...s,answers:s?.answers||{},results:s?.results||{},roundScores:s?.roundScores||[0,0,0,0]}}
+const fresh=()=>({pack:PACK.id,format:'half1',resultToken:token(),i:0,roundIndex:1,phase:'ready',end:0,left:15000,duration:15,points:10,bonus:5,teams:['Team 1','Team 2','Team 3','Team 4'],count:3,scores:[0,0,0,0],roundScores:[0,0,0,0],answers:{},board:false,auto:true,started:0,elapsed:0,results:{},fastest:-1,round:token()});
+function normalize(s){return {...(s?.round?{}:fresh()),...s,format:s?.round?formatOf(s):'half1',answers:s?.answers||{},results:s?.results||{},roundScores:s?.roundScores||[0,0,0,0]}}
 function get(){return normalize(cache?.state)}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function btn(label,code,disabled=false,cls='secondary'){return '<button class="'+cls+'" onclick="'+code+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function report(e){notice=e?.message||String(e);render()}
-function label(s){return 'Round '+s.roundIndex+' of '+R.length+' · '+R[s.roundIndex-1].name}
+function label(s){const R=roundsFor(s);return 'Round '+s.roundIndex+' of '+R.length+' · '+R[s.roundIndex-1].name}
 function answered(s){return Object.keys(s.answers).filter(t=>Number(t)<s.count).length}
 function remaining(s){return s.phase==='running'?Math.max(0,Math.ceil((s.end-now())/1000)):s.phase==='paused'?Math.ceil(s.left/1000):s.phase==='shown'?s.duration:0}
 function instructions(q){return {letter:'Answer with the first letter.',choice:'Select A, B, C or D.',number:'Enter the number, then press Submit answer.',bool:'Select True or False.'}[q.type]}
@@ -890,7 +894,7 @@ function board(s,withRound=false){
 function winners(s){const high=Math.max(...s.scores.slice(0,s.count));const names=s.teams.slice(0,s.count).filter((_,i)=>s.scores[i]===high);return names.length>1?'🏆 Joint winners: '+names.map(esc).join(' & '):'🏆 '+esc(names[0])+' wins!'}
 function tone(f,d=.12){if(!audio||audio.state!=='running')return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.09,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
 async function enableSound(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();await audio.resume();tone(660,.13);render()}catch(e){report(e)}}
-function speak(){if('speechSynthesis' in window){let u=new SpeechSynthesisUtterance(Q[get().i].q);u.lang='en-GB';speechSynthesis.speak(u)}}
+function speak(){if('speechSynthesis' in window){let u=new SpeechSynthesisUtterance(questionsFor(get())[get().i].q);u.lang='en-GB';speechSynthesis.speak(u)}}
 async function act(fn){
   if(role!=='host'||!connected||busy||cache?.owner!==uid)return;
   busy=true;notice='';render();
@@ -904,7 +908,7 @@ function start(){return act(s=>{if(!['shown','paused'].includes(s.phase))return 
 function pause(){return act(s=>{if(s.phase!=='running')return false;s.elapsed+=Math.max(0,Math.min(s.end,now())-s.started);s.left=Math.max(0,s.end-now());s.phase=s.left>0?'paused':'closed'})}
 function closeTimer(){return act(s=>{if(s.phase!=='running'||(now()<s.end&&!(s.auto&&answered(s)>=s.count)))return false;s.phase='closed'})}
 function revealScoring(s){
-  const q=Q[s.i];
+  const q=questionsFor(s)[s.i];
   if(!['shown','running','paused','closed'].includes(s.phase))return false;
   const correct=Object.entries(s.answers).filter(([t,a])=>Number(t)<s.count&&a.value===q.a).sort((a,b)=>a[1].time-b[1].time||Number(a[0])-Number(b[0]));
   s.results={};s.fastest=correct.length?Number(correct[0][0]):-1;
@@ -914,28 +918,38 @@ function revealScoring(s){
 }
 function reveal(){return act(revealScoring)}
 function advanceState(s){
+  const R=roundsFor(s),Q=questionsFor(s);
   if(s.phase==='revealed'){
-    const q=Q[s.i];
+    const q=questionsFor(s)[s.i];
     if(q.qi===R[q.ri].questions.length-1){s.phase='roundEnd';s.board=true;return true}
     s.i++;s.phase='ready';s.board=false;s.round=token();s.answers={};s.results={};s.fastest=-1;s.end=0;s.left=s.duration*1000;return true;
   }
   if(s.phase==='roundEnd'){
-    if(s.i===Q.length-1){s.phase='finished';s.board=true;return true}
+    if(s.i===Q.length-1){s.phase='finished';s.board=true;s.resultToken=s.resultToken||s.round;s.round=s.resultToken;return true}
     s.i++;s.roundIndex++;s.roundScores=[0,0,0,0];s.phase='intro';s.board=false;s.round=token();s.answers={};s.results={};s.fastest=-1;s.end=0;s.left=s.duration*1000;return true;
   }
   return false;
 }
 function next(){return act(advanceState)}
-function setting(k,v){return act(s=>{if(!['count','duration','points','bonus'].includes(k))return false;if(k==='duration'){if(!['ready','intro','shown','roundEnd'].includes(s.phase))return false}else if(s.phase!=='ready'||s.i!==0)return false;const n=Number(v);if(!Number.isInteger(n)||n<0)return false;if(k==='count'&&![2,3,4].includes(n))return false;if(k==='duration'&&![5,10,15,20,30,45,60].includes(n))return false;if((k==='points'||k==='bonus')&&n>100)return false;s[k]=n})}
-function nameTeam(i,v){return act(s=>{if(s.phase!=='ready'||s.i!==0)return false;s.teams[i]=v.trim().slice(0,35)||'Team '+(i+1)})}
+function setting(k,v){return act(s=>{if(k==='format'){if(s.phase!=='ready'||s.i!==0||s.continuation||!Object.prototype.hasOwnProperty.call(FORMATS,v))return false;s.format=v;return true}if(!['count','duration','points','bonus'].includes(k)||s.continuation==='carry'&&k!=='duration')return false;if(k==='duration'){if(!['ready','intro','shown','roundEnd'].includes(s.phase))return false}else if(s.phase!=='ready'||s.i!==0)return false;const n=Number(v);if(!Number.isInteger(n)||n<0)return false;if(k==='count'&&![2,3,4].includes(n))return false;if(k==='duration'&&![5,10,15,20,30,45,60].includes(n))return false;if((k==='points'||k==='bonus')&&n>100)return false;s[k]=n})}
+function nameTeam(i,v){return act(s=>{if(s.phase!=='ready'||s.i!==0||s.continuation==='carry')return false;s.teams[i]=v.trim().slice(0,35)||'Team '+(i+1)})}
 function adjust(i,v){return act(s=>{if(s.phase==='running'||s.phase==='finished')return false;s.scores[i]+=v;s.roundScores[i]+=v})}
 function releaseTeam(i){if(!confirm('Release '+get().teams[i]+'? Their score will be kept.'))return;return act((s,r)=>{if(s.phase==='running'||s.phase==='paused')return false;if(r.slots){r.slots={...r.slots};delete r.slots[i]}})}
-function resetGame(){if(!confirm('Reset the entire Christmas quiz and all scores?'))return;return act((s)=>{const settings={teams:s.teams,count:s.count,duration:s.duration,points:s.points,bonus:s.bonus,auto:s.auto};Object.assign(s,fresh(),settings)})}
+function resetGame(){if(!confirm('Reset the entire Christmas quiz and all scores?'))return;return act((s)=>{const settings={teams:s.teams,count:s.count,duration:s.duration,points:s.points,bonus:s.bonus,auto:s.auto,format:formatOf(s)};Object.assign(s,fresh(),settings,{continuation:''})})}
+function continueHalf(carry){
+  if(!confirm(carry?"Start Half 2 and keep the Half 1 scores? Record the combined quiz just once in the championship. If Half 1 was already recorded, edit that result after Half 2.":"Start Half 2 with zero scores? Record Half 1 in the championship first if you want both halves scored as separate events."))return;
+  return act(s=>{
+    if(s.phase!=='finished'||formatOf(s)!=='half1')return false;
+    const settings={teams:[...s.teams],count:s.count,duration:s.duration,points:s.points,bonus:s.bonus,auto:s.auto,format:'half2',continuation:carry?'carry':'separate'};
+    if(carry){settings.scores=[...s.scores];settings.resultToken=s.resultToken||s.round}
+    Object.assign(s,fresh(),settings);
+  })
+}
 function setAuto(v){return act(s=>{s.auto=Boolean(v)})}
 function setBoard(v){return act(s=>{s.board=Boolean(v)})}
 async function submit(v){
   const s=get();if(role!=='team'||pending||!connected||cache?.slots?.[team]!==uid||team>=s.count||s.phase!=='running'||now()>=s.end||s.answers[team])return;
-  v=String(v);if(Q[s.i].type==='number'){if(!/^\d{1,8}$/.test(v))return;v=String(Number(v))}
+  v=String(v);if(questionsFor(s)[s.i].type==='number'){if(!/^\d{1,8}$/.test(v))return;v=String(Number(v))}
   pending=true;notice='';render();
   try{await set(ref(db,'rooms/'+room+'/state/answers/'+team),{value:v,time:serverTimestamp(),ms:Math.max(0,Math.round(s.elapsed+now()-s.started)),round:s.round})}
   catch(e){notice=e.message||String(e)}
@@ -956,20 +970,21 @@ function menu(){
   if(room&&/^[a-f0-9]{24}$/.test(room)){
     app.innerHTML='<section><h2>Choose your screen</h2><p class="subtle">'+esc(PACK.title)+'</p><div class="join-options">'+['tv','team','team','team','team'].map((r,i)=>'<a href="'+roleURL(r,Math.max(0,i-1))+'">'+(i?'Team '+i:'TV screen')+'</a>').join('')+'</div><p><a href="'+location.pathname+'">Use another room</a></p></section>';
   }else if(!menuRendered){
-    app.innerHTML='<section class="intro"><h2>Christmas Day Quiz</h2><p>10 rounds · 100 questions · 2–4 teams</p>'+btn('Create game','createGame()',false,'primary')+(/^[a-f0-9]{24}$/.test(rememberedRoom())?'<p style="margin-top:15px"><a href="?room='+rememberedRoom()+'&role=host">Resume my last quiz</a></p>':'')+'<p style="margin-top:20px"><input id="joinCode" placeholder="Room code" autocomplete="off" autocapitalize="off"> '+btn('Join game','joinGame()')+'</p></section><div id="menuNotice"></div>';menuRendered=true;
+    app.innerHTML='<section class="intro"><h2>Christmas Day Quiz</h2><p>10 categories · 30, 50 or 100 questions · 2–4 teams</p>'+btn('Create game','createGame()',false,'primary')+(/^[a-f0-9]{24}$/.test(rememberedRoom())?'<p style="margin-top:15px"><a href="?room='+rememberedRoom()+'&role=host">Resume my last quiz</a></p>':'')+'<p style="margin-top:20px"><input id="joinCode" placeholder="Room code" autocomplete="off" autocapitalize="off"> '+btn('Join game','joinGame()')+'</p></section><div id="menuNotice"></div>';menuRendered=true;
   }
   const mn=document.getElementById('menuNotice');if(mn)mn.innerHTML=errorPanel();const create=app.querySelector('button[onclick="createGame()"]');if(create){create.disabled=busy;create.textContent=busy?'Creating game…':'Create game'}
 }
 function timerSetting(s){return '<label class="timer-setting">Seconds per question <select onchange="setting(\'duration\',this.value)" '+(busy||!connected?'disabled':'')+'>'+[5,10,15,20,30,45,60].map(n=>'<option '+(n===s.duration?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
-function reviewPack(){return '<details class="review"><summary>Review all 100 questions and answers (Quizmaster only)</summary>'+R.map((r,i)=>'<h3>Round '+(i+1)+' · '+esc(r.name)+'</h3><ol>'+r.questions.map(q=>'<li>'+esc(q.q)+(q.opts?'<div class="subtle">'+q.opts.map((v,i)=>'ABCD'[i]+' '+esc(v)).join(' · ')+'</div>':'')+'<div class="review-answer">Answer: '+esc(q.full)+'</div></li>').join('')+'</ol>').join('')+'</details>'}
-function setup(s){return '<div class="setup"><label>Number of teams<select onchange="setting(\'count\',this.value)">'+[2,3,4].map(n=>'<option '+(n===s.count?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Seconds per question<select onchange="setting(\'duration\',this.value)">'+[5,10,15,20,30,45,60].map(n=>'<option '+(n===s.duration?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Correct points<input type="number" min="0" max="100" value="'+s.points+'" onchange="setting(\'points\',this.value)"></label><label>Fastest bonus<input type="number" min="0" max="100" value="'+s.bonus+'" onchange="setting(\'bonus\',this.value)"></label>'+s.teams.slice(0,s.count).map((n,i)=>'<label>Team '+(i+1)+' name<input maxlength="35" value="'+esc(n)+'" onchange="nameTeam('+i+',this.value)"></label>').join('')+'</div>'}
+function reviewPack(s){return '<details class="review"><summary>Review the selected questions and answers (Quizmaster only)</summary>'+roundsFor(s).map((r,i)=>'<h3>Round '+(i+1)+' · '+esc(r.name)+'</h3><ol>'+r.questions.map(q=>'<li>'+esc(q.q)+(q.opts?'<div class="subtle">'+q.opts.map((v,i)=>'ABCD'[i]+' '+esc(v)).join(' · ')+'</div>':'')+'<div class="review-answer">Answer: '+esc(q.full)+'</div></li>').join('')+'</ol>').join('')+'</details>'}
+function setup(s){return '<div class="setup">'+(s.continuation?'<label>Quiz format <input disabled value="'+esc(quizTitle(s))+'"></label>':'<label>Quiz format<select onchange="setting(\'format\',this.value)">'+Object.entries(FORMATS).map(([k,f])=>'<option value="'+k+'" '+(formatOf(s)===k?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label>')+'<label>Number of teams<select onchange="setting(\'count\',this.value)" '+(s.continuation==='carry'?'disabled':'')+'>'+[2,3,4].map(n=>'<option '+(n===s.count?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Seconds per question<select onchange="setting(\'duration\',this.value)">'+[5,10,15,20,30,45,60].map(n=>'<option '+(n===s.duration?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Correct points<input type="number" min="0" max="100" value="'+s.points+'" onchange="setting(\'points\',this.value)" '+(s.continuation==='carry'?'disabled':'')+'></label><label>Fastest bonus<input type="number" min="0" max="100" value="'+s.bonus+'" onchange="setting(\'bonus\',this.value)" '+(s.continuation==='carry'?'disabled':'')+'></label>'+s.teams.slice(0,s.count).map((n,i)=>'<label>Team '+(i+1)+' name<input maxlength="35" value="'+esc(n)+'" onchange="nameTeam('+i+',this.value)" '+(s.continuation==='carry'?'disabled':'')+'></label>').join('')+'</div>'}
 function host(s,q){
+  const R=roundsFor(s),Q=questionsFor(s);
   const initial=s.phase==='ready'&&s.i===0,lock=busy||!connected,atEnd=s.phase==='roundEnd',endQuiz=s.i===Q.length-1;
   let mainContent='',controls='';
   if(initial){mainContent='<h2>Set up your Christmas quiz</h2>'+setup(s)+'<p class="subtle" style="margin-top:14px">10 points for a correct answer and 5 bonus points for the fastest correct answer by default.</p>';controls=btn('Announce round 1','announce()',lock,'primary')}
-  else if(s.phase==='intro'){mainContent='<div class="intro"><div class="round-label">ROUND '+s.roundIndex+' OF '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>10 questions · Get ready!</p></div>';controls=btn('Show first question','showQuestion()',lock,'primary')}
+  else if(s.phase==='intro'){mainContent='<div class="intro"><div class="round-label">ROUND '+s.roundIndex+' OF '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>'+R[s.roundIndex-1].questions.length+' questions · Get ready!</p></div>';controls=btn('Show first question','showQuestion()',lock,'primary')}
   else if(atEnd){mainContent='<h2>Round '+s.roundIndex+' complete</h2><p>Take a break whenever you like. Scores carry forward.</p>'+board(s,true);controls=btn(endQuiz?'Finish quiz':'Next round · announce category','next()',lock,'primary')}
-  else if(s.phase==='finished'){mainContent='<div class="winner">'+winners(s)+'</div>'+board(s,true)}
+  else if(s.phase==='finished'){mainContent='<div class="winner">'+winners(s)+'</div>'+board(s,true);if(formatOf(s)==='half1'){mainContent+='<p class="subtle" style="margin-top:15px">Half 1 is saved. Return after other games whenever you like. For one combined championship result, carry the scores forward and record only the final total (or edit the saved Half 1 result). For separate events, record Half 1 before starting Half 2.</p>';controls=btn('Play Half 2 · carry scores','continueHalf(true)',lock,'primary')+btn('Play Half 2 · separate scores','continueHalf(false)',lock)}}
   else{
     mainContent='<div class="round-label">'+esc(label(s))+'</div><p class="subtle">Question '+(q.qi+1)+' of '+R[q.ri].questions.length+' · Overall '+(s.i+1)+' of '+Q.length+'</p><p class="question">'+esc(q.q)+'</p>'+options(q)+'<div class="answer">Correct answer: <strong>'+esc(q.full)+'</strong></div>'+clock(s)+'<p class="subtle" style="text-align:center">'+esc(({ready:'Ready to show question',shown:'Ready to start timer',running:'Accepting answers',paused:'Timer paused',closed:'Time up / answers closed',revealed:'Answer revealed'})[s.phase]||s.phase)+' · '+answered(s)+'/'+s.count+' answered</p>';
     if(s.phase==='ready')controls=btn('Show question','showQuestion()',lock,'primary');
@@ -980,26 +995,28 @@ function host(s,q){
   }
   const access='<section><div class="room">Room code: <strong>'+esc(room)+'</strong></div><div class="toolbar" style="margin-top:12px">'+btn('Copy join link','copyJoin()')+btn('Copy room code','copyRoom()')+btn('Open TV',"openRole(\'tv\')")+s.teams.slice(0,s.count).map((n,i)=>btn('Open Team '+(i+1),"openRole(\'team\',"+i+")")).join('')+'</div></section>';
   const teamCards='<section><h2>Teams</h2>'+s.teams.slice(0,s.count).map((n,i)=>{let a=s.answers[i];return '<div class="teamcard"><div><strong>'+esc(n)+' · '+s.scores[i]+' pts</strong><div>'+'<span class="pill">'+(cache.slots?.[i]?'Team joined':'Not joined')+'</span></div><div class="meta">'+(a?esc(displayAnswer(q,a.value))+' · '+(a.ms/1000).toFixed(2)+'s'+(s.phase==='revealed'?' · '+(a.value===q.a?'Correct':'Incorrect')+' · +'+(s.results[i]||0)+' pts':''):s.phase==='closed'||s.phase==='revealed'?'No answer':'Waiting')+'</div></div><div class="actions">'+btn('+1','adjust('+i+',1)',lock||s.phase==='running'||s.phase==='finished')+btn('−1','adjust('+i+',-1)',lock||s.phase==='running'||s.phase==='finished')+(cache.slots?.[i]?btn('Release','releaseTeam('+i+')',lock||['running','paused'].includes(s.phase)):'')+'</div></div>'}).join('')+'</section>';
-  app.innerHTML='<section><h2>Quizmaster</h2><p class="subtle">'+esc(PACK.title)+'</p>'+errorPanel()+mainContent+(!initial&&['ready','intro','shown','roundEnd'].includes(s.phase)?timerSetting(s):'')+'<div class="toolbar">'+controls+'</div><div class="toolbar" style="margin-top:10px">'+btn(s.board?'Return to game':'Show leaderboard','setBoard('+(!s.board)+')',lock||['roundEnd','finished'].includes(s.phase))+btn('Read question aloud','speak()',initial||['intro','roundEnd','finished'].includes(s.phase))+btn(audio?'Sound enabled':'Enable sound','enableSound()',false)+'</div><p style="margin-top:15px"><label><input type="checkbox" '+(s.auto?'checked':'')+' onchange="setAuto(this.checked)" '+(lock?'disabled':'')+'> End timer when all teams answer</label></p></section>'+teamCards+access+(initial?'<section>'+reviewPack()+'</section>':'')+'<section>'+btn('Reset whole quiz','resetGame()',lock,'danger')+'</section>';
+  app.innerHTML='<section><h2>Quizmaster</h2><p class="subtle">'+esc(quizTitle(s))+'</p>'+errorPanel()+mainContent+(!initial&&['ready','intro','shown','roundEnd'].includes(s.phase)?timerSetting(s):'')+'<div class="toolbar">'+controls+'</div><div class="toolbar" style="margin-top:10px">'+btn(s.board?'Return to game':'Show leaderboard','setBoard('+(!s.board)+')',lock||['roundEnd','finished'].includes(s.phase))+btn('Read question aloud','speak()',initial||['intro','roundEnd','finished'].includes(s.phase))+btn(audio?'Sound enabled':'Enable sound','enableSound()',false)+'</div><p style="margin-top:15px"><label><input type="checkbox" '+(s.auto?'checked':'')+' onchange="setAuto(this.checked)" '+(lock?'disabled':'')+'> End timer when all teams answer</label></p></section>'+teamCards+access+(initial?'<section>'+reviewPack(s)+'</section>':'')+'<section>'+btn('Reset whole quiz','resetGame()',lock,'danger')+'</section>';
 }
 function tv(s,q){
+  const R=roundsFor(s);
   let content;
   if(s.phase==='finished')content='<div class="winner">'+winners(s)+'</div>'+board(s,true);
   else if(s.phase==='roundEnd')content='<div class="break-banner">Round '+s.roundIndex+' complete</div>'+board(s,true)+'<p class="instruction">Break time · Waiting for the Quizmaster</p>';
   else if(s.board)content='<h2>Leaderboard</h2>'+board(s,true);
-  else if(s.phase==='intro')content='<div class="intro"><div class="round-label">Round '+s.roundIndex+' of '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>10 questions · Get ready!</p><p class="subtle">Waiting for the Quizmaster</p></div>'+board(s);
+  else if(s.phase==='intro')content='<div class="intro"><div class="round-label">Round '+s.roundIndex+' of '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>'+R[s.roundIndex-1].questions.length+' questions · Get ready!</p><p class="subtle">Waiting for the Quizmaster</p></div>'+board(s);
   else if(s.phase==='ready')content='<div class="intro"><h2>'+(s.i===0?'Get ready!':'Next question coming up')+'</h2><p>Waiting for Quizmaster</p></div>';
   else content='<div class="round-label">'+esc(label(s))+'</div><p class="instruction">Question '+(q.qi+1)+' of '+R[q.ri].questions.length+' · '+esc(instructions(q))+'</p><div class="question">'+esc(q.q)+'</div>'+options(q)+(s.phase==='revealed'?'<div class="answer">Correct: '+esc(q.full)+'</div><h2 style="text-align:center;margin-top:14px">'+(s.fastest>=0?'⚡ Fastest correct: '+esc(s.teams[s.fastest]):'No correct answers')+'</h2>':clock(s)+'<p class="instruction">'+answered(s)+' of '+s.count+' answered'+(s.phase==='closed'?' · Time up!':'')+'</p>');
   app.innerHTML=errorPanel()+'<section>'+content+'</section>'+btn(audio?'TV sound enabled':'Enable TV sound','enableSound()');
 }
 function teamView(s,q){
+  const R=roundsFor(s);
   const name=s.teams[team]||'Team '+(team+1),a=s.answers[team],running=connected&&!pending&&s.phase==='running'&&remaining(s)>0;
   let content='';
   if(team>=s.count)content='<h2>This team is not enabled.</h2><a href="?room='+esc(room)+'">Choose another team</a>';
   else if(s.phase==='finished')content='<div class="winner">'+winners(s)+'</div>'+board(s,true);
   else if(s.phase==='roundEnd')content='<h2>Round '+s.roundIndex+' complete</h2>'+board(s,true)+'<p class="instruction">Waiting for the next round.</p>';
   else if(s.phase==='intro'){
-    content='<div class="intro"><div class="round-label">Round '+s.roundIndex+' of '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>10 questions</p><p class="subtle">Waiting for the Quizmaster to start the round.</p></div>';
+    content='<div class="intro"><div class="round-label">Round '+s.roundIndex+' of '+R.length+'</div><h2>'+esc(R[s.roundIndex-1].name)+'</h2><p>'+R[s.roundIndex-1].questions.length+' questions</p><p class="subtle">Waiting for the Quizmaster to start the round.</p></div>';
   }else if(s.phase==='ready')content='<div class="intro"><h2>Waiting for question…</h2></div>';
   else{
     content='<p class="round-label">'+esc(label(s))+'</p><p class="instruction">Question '+(q.qi+1)+' of '+R[q.ri].questions.length+' · '+esc(instructions(q))+'</p>';
@@ -1021,7 +1038,7 @@ function render(){
   if(!role){menu();return}
   if(!cache){app.innerHTML='<section><h2>Connecting to game…</h2>'+errorPanel()+'<p><a href="'+location.pathname+'">Return to quiz menu</a></p></section>';return}
   if(cache.state?.pack!==PACK.id){app.innerHTML='<section><h2>Wrong quiz version</h2><p>This room belongs to a different quiz. Use the join link from the current Quizmaster.</p><a href="'+location.pathname+'">Return to quiz menu</a></section>';return}
-  const s=get(),q=Q[s.i];if(!q)return;
+  const s=get(),q=questionsFor(s)[s.i];if(!q)return;
   if(s.round!==lastQuestion){digits='';lastQuestion=s.round}
   if(role==='host'&&cache.owner!==uid){app.innerHTML='<section>This browser is not the quizmaster. Open the original Quizmaster screen.</section>';return}
   if(role==='team'&&cache.slots?.[team]!==uid){app.innerHTML='<section><h2>'+ (notice?'Team unavailable':'Joining team…')+'</h2>'+errorPanel()+'<p><a href="?room='+esc(room)+'">Choose another team</a></p>'+btn('Try again','claimTeam()',claiming||!connected)+'</section>';return}
@@ -1035,7 +1052,7 @@ async function claimTeam(){
   catch(e){notice=e.message||String(e)}
   finally{claiming=false;render()}
 }
-Object.assign(window,{announce,showQuestion,start,pause,reveal,next,setting,nameTeam,adjust,releaseTeam,resetGame,setAuto,setBoard,submit,num,openRole,copyRoom,copyJoin,createGame,joinGame,enableSound,speak,claimTeam});
+Object.assign(window,{announce,showQuestion,start,pause,reveal,next,setting,nameTeam,adjust,releaseTeam,resetGame,continueHalf,setAuto,setBoard,submit,num,openRole,copyRoom,copyJoin,createGame,joinGame,enableSound,speak,claimTeam});
 const ready=signInAnonymously(auth).then(x=>{uid=x.user.uid;return uid});
 ready.catch(report);
 onValue(ref(db,'.info/serverTimeOffset'),x=>offset=x.val()||0);
