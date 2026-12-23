@@ -54,6 +54,7 @@ summary{color:var(--muted);font-size:14px;cursor:pointer;padding:8px 0}
 <a class="game" href="./christmas-mystery-boxes.html"><div class="symbol" aria-hidden="true">🎁</div><div class="copy"><h2>Mystery Boxes</h2><p class="desc">11 players, 11 boxes and festive surprises.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game feature" href="./murder-at-mistletoe-manor.html"><div class="symbol" aria-hidden="true">🔎</div><div class="copy"><h2>Murder at Mistletoe Manor</h2><p class="desc">Three teams, eight rounds, one Christmas mystery.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./vidiprinter.html"><div class="symbol" aria-hidden="true">⚽</div><div class="copy"><h2>Football Vidiprinter</h2><p class="desc">Football scores and match action.</p></div><span class="arrow" aria-hidden="true">›</span></a>
+<a class="game" href="./last-card-standing.html"><div class="symbol" aria-hidden="true">🃏</div><div class="copy"><h2>Last Card Standing</h2><p class="desc">One physical card each. Last player left wins.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 <a class="game" href="./christmas-quiz-practice-12.html"><div class="symbol" aria-hidden="true">🧠</div><div class="copy"><h2>Practice Quiz</h2><p class="desc">Test the quiz before the big day.</p></div><span class="arrow" aria-hidden="true">›</span></a>
 </nav>
 <details>
@@ -103,13 +104,13 @@ function publish(kind,extra={},newSelection=true){
  const commandId=selectionId;
  queuedWrites++;pending=true;
  const operation=writeTail.then(async()=>{
- try{await refs.set(channel(),{kind,...extra,selectionId:commandId,updatedAt:Date.now()});lastSent=kind;msg("TV display: "+({home:"Family Games Hub",quiz:"Christmas Quiz",mystery:"Mystery Boxes",manor:"Murder at Mistletoe Manor",football:"Football Vidiprinter"}[kind]||kind));return true}
+ try{await refs.set(channel(),{kind,...extra,selectionId:commandId,updatedAt:Date.now()});lastSent=kind;msg("TV display: "+({home:"Family Games Hub",quiz:"Christmas Quiz",mystery:"Mystery Boxes",manor:"Murder at Mistletoe Manor",football:"Football Vidiprinter",cards:"Last Card Standing"}[kind]||kind));return true}
  catch(err){msg("TV update failed: "+(err.message||err),true);return false}finally{queuedWrites--;pending=queuedWrites>0}
  });
  writeTail=operation.catch(()=>false);return operation;
 }
 function showRemote(){
- app.innerHTML='<div class="remote-top"><div class="remote-title"><strong>📱 Master TV controller</strong><span id="connection">● Connected</span><a href="'+esc(HOME)+'">Exit</a></div><div class="controlbar"><button id="home">🏠 TV home</button><button id="quiz">🎄 Quiz</button><button id="mystery">🎁 Mystery Boxes</button><button id="manor">🔎 Murder Mystery</button><button id="football">⚽ Football</button><button id="showMystery" class="primary" hidden>Show boxes on TV</button><button id="showManor" class="primary" hidden>Show murder mystery on TV</button></div><div class="notice" id="notice">Select a game. The TV stays connected to the same room.</div></div><iframe title="Game controls" id="hostFrame" class="remote-frame" hidden allow="autoplay; fullscreen"></iframe><div class="pair" id="remoteHelp"><h2>Ready to control your TV</h2><p>On the TV, open Family Games Hub, choose TV display and enter the same quiz room code.</p><p style="overflow-wrap:anywhere"><strong>'+esc(room)+'</strong></p><button id="copyCode">Copy room code</button></div>';
+ app.innerHTML='<div class="remote-top"><div class="remote-title"><strong>📱 Master TV controller</strong><span id="connection">● Connected</span><a href="'+esc(HOME)+'">Exit</a></div><div class="controlbar"><button id="home">🏠 TV home</button><button id="quiz">🎄 Quiz</button><button id="mystery">🎁 Mystery Boxes</button><button id="manor">🔎 Murder Mystery</button><button id="football">⚽ Football</button><button id="cards">🃏 Last Card Standing</button><button id="showMystery" class="primary" hidden>Show boxes on TV</button><button id="showManor" class="primary" hidden>Show murder mystery on TV</button></div><div class="notice" id="notice">Select a game. The TV stays connected to the same room.</div></div><iframe title="Game controls" id="hostFrame" class="remote-frame" hidden allow="autoplay; fullscreen"></iframe><div class="pair" id="remoteHelp"><h2>Ready to control your TV</h2><p>On the TV, open Family Games Hub, choose TV display and enter the same quiz room code.</p><p style="overflow-wrap:anywhere"><strong>'+esc(room)+'</strong></p><button id="copyCode">Copy room code</button></div>';
  const frame=el("hostFrame");el("copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room);msg("Room code copied.")}catch{msg(room)}};
  function game(kind,url){if(active==="football"&&kind!=="football"&&!confirm("Leave the football controls? The simulation will stop; live progress is not saved."))return false;active=kind;el("remoteHelp").hidden=true;frame.hidden=false;
  if(frame.getAttribute("src")!==url)frame.src=url;el("showMystery").hidden=kind!=="mystery";el("showManor").hidden=kind!=="manor";return true}
@@ -119,6 +120,7 @@ function showRemote(){
  el("showMystery").onclick=async()=>{const m=mysteryRoom();if(!m){msg("Start a live Mystery Boxes room first (not Practice).",true);return}await publish("mystery",{room:m})};
  el("manor").onclick=()=>{if(!game("manor","./murder-at-mistletoe-manor.html"))return;msg("Create or resume the mystery room below, then tap Show murder mystery on TV.")};
  el("showManor").onclick=async()=>{const m=manorRoom();if(!m){msg("Create or resume a Murder at Mistletoe Manor room first.",true);return}await publish("manor",{room:m})};
+ el("cards").onclick=()=>{if(!game("cards","./last-card-standing.html?host=1&room="+encodeURIComponent(room)))return;msg("Set up Last Card Standing below, then tap Show on TV.")};
  el("football").onclick=async()=>{if(!game("football","./vidiprinter.html"))return;footballSignature="";await publish("football",{football:{status:"Choose your fixtures on the iPhone",alert:"Waiting for kick-off",clock:"00:00"}})};
  // Monitor the phone's football simulation and send a small safe text snapshot, not HTML.
  footballTimer=setInterval(async()=>{if(active!=="football"||lastSent!=="football"||pending)return;try{
@@ -135,7 +137,7 @@ function showRemote(){
  frame.addEventListener("load",()=>{try{const d=frame.contentDocument;d?.querySelectorAll('a[href="index.html"],a[href="./index.html"]').forEach(a=>{a.addEventListener("click",e=>{e.preventDefault();msg("Use the buttons above to switch games.")})})}catch{}});
 }
 function showTv(){
- app.innerHTML='<div class="screen-tv"><div class="tv-top"><span id="connection">● Connected</span><span id="tvLabel">Family Games Hub</span><div class="tv-actions"><button class="tv-full tv-home-button" id="tvBackHome">🏠 TV Home</button><button class="tv-full" id="fullscreen">Full screen</button><button class="tv-full" id="change">Change room</button></div></div><div class="tv-stage"><div id="tvHome" class="tv-home"><div class="season">CHRISTMAS 2026</div><h1>🎄 Family Games Hub 🎄</h1><p>Waiting for the host to select a game…</p><div class="games"><div class="game"><span class="symbol">🎄</span><div><h2>Christmas Quiz</h2><p class="desc">Christmas Day quiz</p></div></div><div class="game"><span class="symbol">🎁</span><div><h2>Mystery Boxes</h2><p class="desc">11 players, 11 boxes</p></div></div><div class="game"><span class="symbol">🔎</span><div><h2>Murder at Mistletoe Manor</h2><p class="desc">Christmas escape room</p></div></div><div class="game"><span class="symbol">⚽</span><div><h2>Football Vidiprinter</h2><p class="desc">Simulated match action</p></div></div></div></div><iframe id="tvFrame" class="tv-frame" title="TV game display" hidden allow="autoplay; fullscreen"></iframe><div id="footballView" class="football-tv" hidden></div></div></div>';
+ app.innerHTML='<div class="screen-tv"><div class="tv-top"><span id="connection">● Connected</span><span id="tvLabel">Family Games Hub</span><div class="tv-actions"><button class="tv-full tv-home-button" id="tvBackHome">🏠 TV Home</button><button class="tv-full" id="fullscreen">Full screen</button><button class="tv-full" id="change">Change room</button></div></div><div class="tv-stage"><div id="tvHome" class="tv-home"><div class="season">CHRISTMAS 2026</div><h1>🎄 Family Games Hub 🎄</h1><p>Waiting for the host to select a game…</p><div class="games"><div class="game"><span class="symbol">🎄</span><div><h2>Christmas Quiz</h2><p class="desc">Christmas Day quiz</p></div></div><div class="game"><span class="symbol">🎁</span><div><h2>Mystery Boxes</h2><p class="desc">11 players, 11 boxes</p></div></div><div class="game"><span class="symbol">🔎</span><div><h2>Murder at Mistletoe Manor</h2><p class="desc">Christmas escape room</p></div></div><div class="game"><span class="symbol">⚽</span><div><h2>Football Vidiprinter</h2><p class="desc">Simulated match action</p></div></div><div class="game"><span class="symbol">🃏</span><div><h2>Last Card Standing</h2><p class="desc">Last player left wins</p></div></div></div></div><iframe id="tvFrame" class="tv-frame" title="TV game display" hidden allow="autoplay; fullscreen"></iframe><div id="footballView" class="football-tv" hidden></div></div></div>';
  el("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{})};
  el("change").onclick=()=>{if(confirm("Connect this TV to a different room?")){unsub?.();put(TKEY,"");location.href=HOME+"?screen=tv"}};
  let last="",latest=null,dismissed=null;
@@ -149,15 +151,16 @@ function showTv(){
   latest=s||null;
   const id=selection(s);
   if(dismissed!==null&&dismissed!==id)dismissed=null;
-  let kind=["quiz","mystery","manor","football","home"].includes(s?.kind)?s.kind:"home";
+  let kind=["quiz","mystery","manor","football","cards","home"].includes(s?.kind)?s.kind:"home";
   if(dismissed!==null&&dismissed===id)kind="home";
   if(["mystery","manor"].includes(kind)&&!mysteryOK(s.room))kind="home";
-  const key=kind+(["mystery","manor"].includes(kind)?s.room:"");el("tvHome").hidden=kind!=="home";el("tvFrame").hidden=kind!=="quiz"&&kind!=="mystery"&&kind!=="manor";el("footballView").hidden=kind!=="football";
-  el("tvLabel").textContent=({home:"Family Games Hub",quiz:"Christmas Quiz",mystery:"Mystery Boxes",manor:"Murder at Mistletoe Manor",football:"Football Vidiprinter"})[kind];
+  const key=kind+(["mystery","manor"].includes(kind)?s.room:"");el("tvHome").hidden=kind!=="home";el("tvFrame").hidden=kind!=="quiz"&&kind!=="mystery"&&kind!=="manor"&&kind!=="cards";el("footballView").hidden=kind!=="football";
+  el("tvLabel").textContent=({home:"Family Games Hub",quiz:"Christmas Quiz",mystery:"Mystery Boxes",manor:"Murder at Mistletoe Manor",football:"Football Vidiprinter",cards:"Last Card Standing"})[kind];
   if(key!==last){last=key;
    if(kind==="quiz")el("tvFrame").src=pathFor("tv");
    else if(kind==="mystery")el("tvFrame").src="./christmas-mystery-boxes.html?view=tv&room="+encodeURIComponent(s.room);
    else if(kind==="manor")el("tvFrame").src="./murder-at-mistletoe-manor.html?view=tv&room="+encodeURIComponent(s.room);
+   else if(kind==="cards")el("tvFrame").src="./last-card-standing.html?view=tv&room="+encodeURIComponent(room);
    else el("tvFrame").removeAttribute("src");
   }
   if(kind==="football"){
